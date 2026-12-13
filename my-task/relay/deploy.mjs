@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// 中継サーバーのデプロイ自動化（私用PCで実行）: node deploy.mjs [--dry-run]
+// 中継サーバーのデプロイ自動化: node deploy.mjs [--dry-run | --ci]
+//  ・通常は GitHub Actions（.github/workflows/relay.yml）が --ci で実行する
+//  ・私用PCから手動でデプロイすることもできる（引数なし）
 //
 //  1. テスト（worker.test.mjs）を実行し、失敗したら中止
 //  2. Cloudflare にログインしていなければ `wrangler login`
@@ -8,6 +10,8 @@
 //  5. PAIRING_CODE が未登録なら、ランダムに生成して登録し、この端末の画面にだけ一度表示する
 //
 // --dry-run: 1 と、Cloudflare に接続しない `wrangler deploy --dry-run` だけを行う
+// --ci:      GitHub Actions 用。環境変数 CLOUDFLARE_API_TOKEN と RELAY_KV_ID が必須。
+//            ログイン・KV の作成・PAIRING_CODE の生成は行わない（コードをログに出さないため）
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -21,6 +25,7 @@ const ID_FILE = join(DIR, ".kv-namespace-id");
 const PLACEHOLDER = "REPLACE_WITH_KV_NAMESPACE_ID";
 const WRANGLER = ["--yes", "wrangler@4"];
 const dryRun = process.argv.includes("--dry-run");
+const ci = process.argv.includes("--ci");
 
 function step(message) {
   console.log(`\n▶ ${message}`);
@@ -120,17 +125,23 @@ if (dryRun) {
   process.exit(0);
 }
 
-// 2. ログイン
+// 2. ログイン（CI では API トークンを使う）
 step("Cloudflare のログインを確認");
-const whoami = wrangler(["whoami"], { capture: true });
-if (whoami.status !== 0 || /not authenticated|You are not logged in/i.test(whoami.stdout + whoami.stderr)) {
-  if (wrangler(["login"]).status !== 0) fail("Cloudflare にログインできませんでした。");
+if (ci) {
+  if (!process.env.CLOUDFLARE_API_TOKEN) fail("CLOUDFLARE_API_TOKEN が設定されていません（GitHub の Secrets に登録してください）。");
+  if (!isKvId(process.env.RELAY_KV_ID)) fail("RELAY_KV_ID が設定されていないか不正です（GitHub の Variables に KV namespace の id を登録してください）。");
+  console.log("  CLOUDFLARE_API_TOKEN を使います");
+} else {
+  const whoami = wrangler(["whoami"], { capture: true });
+  if (whoami.status !== 0 || /not authenticated|You are not logged in/i.test(whoami.stdout + whoami.stderr)) {
+    if (wrangler(["login"]).status !== 0) fail("Cloudflare にログインできませんでした。");
+  }
 }
 
 // 3. KV namespace
 step("KV namespace を確認");
-const kvId = resolveKvId();
-writeFileSync(ID_FILE, `${kvId}\n`);
+const kvId = ci ? process.env.RELAY_KV_ID.trim() : resolveKvId();
+if (!ci) writeFileSync(ID_FILE, `${kvId}\n`);
 
 // 4. デプロイ
 step("デプロイ");
@@ -146,6 +157,8 @@ if (!secretList) {
   console.warn("  シークレット一覧を取得できませんでした。未登録なら `npx wrangler secret put PAIRING_CODE --config wrangler.deploy.toml` で登録してください。");
 } else if (names.includes("PAIRING_CODE")) {
   console.log("  登録済みです（値は表示しません）");
+} else if (ci) {
+  fail("PAIRING_CODE が未登録です。私用PCで `npx wrangler secret put PAIRING_CODE --name daily-notes-relay` を実行して登録してください。");
 } else {
   const code = randomBytes(18).toString("base64url");
   const put = wrangler(["secret", "put", "PAIRING_CODE", "--config", DEPLOY_CONFIG], { input: `${code}\n` });
