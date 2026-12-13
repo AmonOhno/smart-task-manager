@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>業務PCへ送る</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>📤 業務PCへ送る</h1>
+    <p class="lead">メモ・ファイルはこの端末で暗号化して送ります。中継サーバーは内容を読めず、業務PCで Windows Hello 認証をして受信したときだけ開けます。</p>
+
+    <section id="pair-section" hidden>
+      <h2>この端末をペアリング</h2>
+      <p class="hint">中継サーバーに設定したペアリングコードを入力してください。この端末専用の鍵を作成し、ブラウザ内に取り出せない形で保存します。</p>
+      <label for="pair-code">ペアリングコード</label>
+      <input type="password" id="pair-code" autocomplete="off" spellcheck="false">
+      <button type="button" id="pair-button" class="primary">ペアリング</button>
+    </section>
+
+    <section id="main-section" hidden>
+      <div class="keys">
+        <div>この端末の鍵指紋: <code id="my-fingerprint"></code></div>
+        <div>業務PCの鍵指紋: <code id="peer-fingerprint">-</code></div>
+        <p class="hint">初回は、業務PCの受信ページに表示される指紋と一致することを確認してください。</p>
+      </div>
+
+      <label for="text">メモ</label>
+      <textarea id="text" placeholder="週明けにやること、思いついたことなど"></textarea>
+      <label for="files">添付ファイル（最大10件・合計5MB）</label>
+      <input type="file" id="files" multiple>
+      <button type="button" id="send-button" class="primary">暗号化して送信</button>
+    </section>
+
+    <div id="status" role="status" aria-live="polite"></div>
+  </main>
+  <script src="e2e-crypto.js"></script>
+  <script src="client.js"></script>
+  <script src="personal.js"></script>
+</body>
+</html>

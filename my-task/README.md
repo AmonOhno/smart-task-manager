@@ -23,6 +23,11 @@ node app/server.js
 
 ブラウザで http://localhost:49849 を開く。
 
+## 受信箱（私用デバイス → 業務PC）
+
+業務PCを開かない日に私用デバイスからメモ・ファイルを送り、業務PCでは Windows Hello 認証後に受信してローカルフォルダへ保存する仕組みを `relay/`（Cloudflare Workers 配信のブラウザ版）として用意しています。
+業務PCにソースを置く必要はなく、このタスク管理アプリとは独立しています。詳細は [relay/README.md](relay/README.md) を参照。
+
 ## データの管理
 
 - `data/` は `.gitignore` で無視されている

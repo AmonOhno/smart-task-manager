@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>メモ受信（業務PC）</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>📥 メモ受信（業務PC）</h1>
+    <p class="lead">私用デバイスから送られたメモ・ファイルを、Windows Hello で認証してから受信し、この PC のフォルダに保存します。</p>
+
+    <section id="pair-section" hidden>
+      <h2>この業務PCをペアリング</h2>
+      <p class="hint">中継サーバーのペアリングコードを入力すると、この PC 専用の鍵を作成し（ブラウザ内に取り出せない形で保存）、Windows Hello を登録します。</p>
+      <label for="pair-code">ペアリングコード</label>
+      <input type="password" id="pair-code" autocomplete="off" spellcheck="false">
+      <button type="button" id="pair-button" class="primary">ペアリング（Windows Hello を登録）</button>
+    </section>
+
+    <section id="main-section" hidden>
+      <button type="button" id="receive-button" class="primary">メモを受信</button>
+      <div id="results"></div>
+
+      <details class="settings">
+        <summary>設定・確認</summary>
+        <div class="keys">
+          <div>保存先フォルダ: <code id="folder-name">未選択</code> <button type="button" id="folder-button">変更</button></div>
+          <div>この業務PCの鍵指紋: <code id="my-fingerprint"></code></div>
+          <div>私用デバイスの鍵指紋: <code id="peer-fingerprint">（受信時に確認）</code></div>
+          <p class="hint">初回は、私用デバイスの画面に表示される指紋と一致することを確認してください。</p>
+        </div>
+      </details>
+    </section>
+
+    <div id="status" role="status" aria-live="polite"></div>
+  </main>
+  <script src="e2e-crypto.js"></script>
+  <script src="inbox-files.js"></script>
+  <script src="client.js"></script>
+  <script src="work.js"></script>
+</body>
+</html>
