@@ -28,8 +28,12 @@
         <p class="hint">初回は、業務PCの受信ページに表示される指紋と一致することを確認してください。</p>
       </div>
 
-      <label for="text">メモ</label>
+      <div class="label-row">
+        <label for="text">メモ</label>
+        <button type="button" id="voice-button" hidden aria-pressed="false">🎤 音声入力</button>
+      </div>
       <textarea id="text" placeholder="週明けにやること、思いついたことなど"></textarea>
+      <p id="voice-preview" class="hint" hidden></p>
       <label for="files">添付ファイル（最大10件・合計5MB）</label>
       <input type="file" id="files" multiple>
       <button type="button" id="send-button" class="primary">暗号化して送信</button>
