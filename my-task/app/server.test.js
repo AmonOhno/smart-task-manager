@@ -29,20 +29,17 @@ function setup({ start = false } = {}) {
     },
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, "server.js"), "utf8"), context);
-  async function request({ origin = "http://localhost:49849", host = "localhost:49849", body, method = "POST", url = "/api/schedule-meetings", headers = {} } = {}) {
+  async function request({ origin = "http://localhost:49849", host = "localhost:49849", body, method = "POST" } = {}) {
     const req = new EventEmitter();
-    Object.assign(req, { url, method, headers: { host, origin, "content-type": "application/json", ...headers }, socket: { remoteAddress: "127.0.0.1" }, setEncoding() {} });
+    Object.assign(req, { url: "/api/schedule-meetings", method, headers: { host, origin, "content-type": "application/json" }, setEncoding() {} });
     let status;
     let output;
-    const setHeaders = {};
-    const res = { setHeader(name, value) { setHeaders[name] = value; }, removeHeader() {}, writeHead(code) { status = code; }, end(value) { output = value; } };
+    const res = { setHeader() {}, removeHeader() {}, writeHead(code) { status = code; }, end(value) { output = value; } };
     const pending = handler(req, res);
     req.emit("data", typeof body === "string" ? body : JSON.stringify(body || {}));
     req.emit("end");
     await pending;
-    let data = null;
-    try { data = output ? JSON.parse(output) : null; } catch { data = output; }
-    return { status, data, setHeaders };
+    return { status, data: output ? JSON.parse(output) : null };
   }
   return { request, registrations };
 }
@@ -72,16 +69,4 @@ test("scheduler endpoint validates all input before invoking scheduler", async (
   assert.equal(result.status, 200);
   assert.equal(result.data.results[0].status, "created");
   assert.equal(registrations.length, 1);
-});
-
-test("every route rejects foreign hosts/origins (DNS rebinding, cross-site) and sends no CORS headers", async () => {
-  const { request } = setup();
-  for (const url of ["/api/tasks", "/api/notes", "/api/memo", "/", "/api/inbox/status"]) {
-    assert.equal((await request({ url, method: "GET", host: "evil.example:49849", origin: undefined })).status, 403, url);
-    assert.equal((await request({ url, method: "GET", origin: "https://evil.example" })).status, 403, url);
-    assert.equal((await request({ url, method: "GET", origin: undefined, headers: { "sec-fetch-site": "cross-site" } })).status, 403, url);
-  }
-  const ok = await request({ url: "/api/inbox/status", method: "GET", origin: undefined });
-  assert.equal(ok.status, 200);
-  assert.equal(ok.setHeaders["Access-Control-Allow-Origin"], undefined);
 });

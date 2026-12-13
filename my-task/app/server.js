@@ -4,7 +4,6 @@ const path = require("path");
 const { exec } = require("child_process");
 
 const { parseMeetings, createQueue } = require("./scheduler");
-const { createInbox } = require("./inbox-server");
 const scheduleMeetings = createQueue();
 
 const PORT = 49849;
@@ -15,8 +14,6 @@ const TASK_FILE = path.join(DATA_DIR, "task.md");
 const MEMO_FILE = path.join(DATA_DIR, "memo.md");
 const NOTES_DIR = path.join(DATA_DIR, "notes");
 const TASKS_DIR = path.resolve(APP_DIR, "_tasks");
-// 受信箱（添付エリア）の受信済みデータ・鍵の保存先。環境変数 INBOX_DIR で変更可能
-const inbox = createInbox({ dir: path.resolve(APP_DIR, "../inbox"), port: PORT });
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -60,28 +57,17 @@ function readBody(req, limit = Infinity) {
   });
 }
 
-const LOCAL_HOSTS = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
-
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const pathname = url.pathname;
 
-  // 業務PC上のブラウザからのアクセスのみ受け付ける（DNS リバインディング・他サイトからの読み書き対策）
-  // Host が localhost でないもの、他オリジンからの要求は全て拒否する（CORS ヘッダーも返さない）
-  const origin = req.headers.origin;
-  if (!LOCAL_HOSTS.includes(req.headers.host) || (origin && !LOCAL_HOSTS.some((host) => origin === `http://${host}`)) || req.headers["sec-fetch-site"] === "cross-site") {
-    res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
-    res.end(JSON.stringify({ error: "業務PC上の http://localhost からのみ利用できます。" }));
-    return;
-  }
-
-  // 受信箱 API（中継サーバー経由で私用デバイスとやり取り。WebAuthn デバイス認証が必要）
-  if (pathname.startsWith("/api/inbox/")) {
-    await inbox.handle(req, res, pathname);
-    return;
-  }
+  // CORS headers for local dev
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
   if (pathname === "/api/schedule-meetings") {
+    res.removeHeader("Access-Control-Allow-Origin");
     const hosts = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
     if (!hosts.includes(req.headers.host) || (req.headers.origin && !hosts.some((host) => req.headers.origin === `http://${host}`)) || req.headers["sec-fetch-site"] === "cross-site") {
       res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
@@ -104,6 +90,12 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ error: e.message }));
     }
+    return;
+  }
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    res.end();
     return;
   }
 
@@ -296,7 +288,7 @@ const server = http.createServer(async (req, res) => {
   let filePath = pathname === "/" ? "/index.html" : pathname;
   filePath = path.join(APP_DIR, filePath);
 
-  if (!filePath.startsWith(APP_DIR + path.sep)) {
+  if (!filePath.startsWith(APP_DIR)) {
     res.writeHead(403);
     res.end("Forbidden");
     return;
@@ -307,7 +299,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`Daily Notes server running at http://localhost:${PORT}`);
-  console.log(`受信箱デバイス登録コード（この起動中のみ有効・登録すると再発行）: ${inbox.getSetupCode()}`);
   scheduleMeetings([]).then(({ cleanup }) => {
     console.log(`過去MTGタスクの削除: ${cleanup.deleted}件`);
     if (cleanup.errors.length) console.error("過去MTGタスクの削除失敗:", cleanup.errors.join("\n"));

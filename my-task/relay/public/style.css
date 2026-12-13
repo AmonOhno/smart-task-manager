@@ -21,3 +21,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 #status { margin-top: 14px; font-size: 0.9rem; white-space: pre-wrap; }
 #status.ok { color: #1a7f37; }
 #status.error { color: #b42318; }
+.settings { margin-top: 24px; font-size: 0.85rem; }
+.settings summary { cursor: pointer; color: #555; margin-bottom: 8px; }
+.keys button { padding: 2px 8px; font-size: 0.75rem; margin-left: 6px; }
+p.error { color: #b42318; font-size: 0.85rem; white-space: pre-wrap; }

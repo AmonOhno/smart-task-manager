@@ -90,10 +90,7 @@
 
     <!-- Panel 3: 右ペイン（メモ用ノート） -->
     <aside class="panel-right" id="panel-right">
-      <div class="panel-header">
-        <h2 class="panel-title">メモ</h2>
-        <button id="inbox-open" class="inbox-open-btn" type="button" title="外部端末から送られたメモ・ファイル（デバイス認証が必要）">📥 受信箱</button>
-      </div>
+      <h2 class="panel-title">メモ</h2>
       <div class="tab-bar">
         <button class="tab-btn" data-target="memo-edit-pane">Edit</button>
         <button class="tab-btn active" data-target="memo-preview-pane">Preview</button>
@@ -130,19 +127,7 @@
     </div>
   </div>
 
-  <!-- 受信箱（添付エリア）ダイアログ -->
-  <div class="link-dialog-overlay" id="inbox-overlay">
-    <div class="link-dialog inbox-dialog" role="dialog" aria-labelledby="inbox-title">
-      <div class="inbox-dialog-header">
-        <h3 id="inbox-title">📥 受信箱</h3>
-        <button id="inbox-close" type="button" aria-label="閉じる">✕</button>
-      </div>
-      <div id="inbox-body"></div>
-    </div>
-  </div>
-
   <script src="note-format.js"></script>
   <script src="app.js"></script>
-  <script src="inbox-ui.js"></script>
 </body>
 </html>

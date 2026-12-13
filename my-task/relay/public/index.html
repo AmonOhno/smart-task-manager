@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
-  <title>Daily Notes 受信箱</title>
-  <link rel="stylesheet" href="personal.css">
+  <title>業務PCへ送る</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
-    <h1>📥 Daily Notes 受信箱</h1>
-    <p class="lead">業務PCとの間でメモ・ファイルをやり取りします。内容はこの端末で暗号化され、中継サーバーは読めません。</p>
+    <h1>📤 業務PCへ送る</h1>
+    <p class="lead">メモ・ファイルはこの端末で暗号化して送ります。中継サーバーは内容を読めず、業務PCで Windows Hello 認証をして受信したときだけ開けます。</p>
 
     <section id="pair-section" hidden>
       <h2>この端末をペアリング</h2>
@@ -25,23 +25,20 @@
       <div class="keys">
         <div>この端末の鍵指紋: <code id="my-fingerprint"></code></div>
         <div>業務PCの鍵指紋: <code id="peer-fingerprint">-</code></div>
-        <p class="hint">初回は、業務PCの受信箱画面に表示される指紋と一致することを確認してください。</p>
+        <p class="hint">初回は、業務PCの受信ページに表示される指紋と一致することを確認してください。</p>
       </div>
 
-      <h2>業務PCへ送る</h2>
       <label for="text">メモ</label>
       <textarea id="text" placeholder="週明けにやること、思いついたことなど"></textarea>
       <label for="files">添付ファイル（最大10件・合計5MB）</label>
       <input type="file" id="files" multiple>
       <button type="button" id="send-button" class="primary">暗号化して送信</button>
-
-      <h2>業務PCから届いたもの <button type="button" id="refresh-button">更新</button></h2>
-      <div id="received"></div>
     </section>
 
     <div id="status" role="status" aria-live="polite"></div>
   </main>
   <script src="e2e-crypto.js"></script>
+  <script src="client.js"></script>
   <script src="personal.js"></script>
 </body>
 </html>
