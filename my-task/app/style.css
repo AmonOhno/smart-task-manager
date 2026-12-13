@@ -1,0 +1,780 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Segoe UI", "Meiryo", sans-serif;
+  background: #f5f5f5;
+  color: #333;
+  line-height: 1.6;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Error banner */
+.error-banner {
+  display: none;
+  background: #d1242f;
+  color: #fff;
+  font-size: 0.85rem;
+  padding: 8px 16px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.error-banner.show {
+  display: block;
+}
+
+/* Layout: 3 Columns with Resizers */
+.layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100vw;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* 幅調整用スプリッター */
+.resizer {
+  width: 6px;
+  background: #e4e4e7;
+  cursor: col-resize;
+  flex-shrink: 0;
+  transition: background 0.15s;
+  z-index: 10;
+}
+
+.resizer:hover,
+.resizer.is-resizing {
+  background: #3498db;
+}
+
+/* Panel 1: 左ペイン（タスク） */
+.panel-left {
+  width: 28%;
+  min-width: 180px;
+  height: 100%;
+  min-height: 0;
+  background: #fff;
+  border-right: 1px solid #ddd;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* Panel 2: 中央ペイン（日次ノート） */
+.panel-center {
+  width: 44%;
+  min-width: 220px;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* Panel 3: 右ペイン（メモ） */
+.panel-right {
+  width: 28%;
+  min-width: 180px;
+  height: 100%;
+  min-height: 0;
+  background: #fff;
+  border-left: 1px solid #ddd;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.panel-title {
+  font-size: 1.1rem;
+  color: #2c3e50;
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+
+/* === Tab bar (GitHub-style) === */
+.tab-bar {
+  display: flex;
+  border-bottom: 1px solid #d0d7de;
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.tab-btn {
+  padding: 6px 16px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #666;
+  border-radius: 6px 6px 0 0;
+  margin-bottom: -1px;
+}
+
+.tab-btn:hover {
+  color: #333;
+}
+
+.tab-btn.active {
+  background: #fff;
+  color: #333;
+  border-color: #d0d7de;
+  font-weight: 600;
+}
+
+.tab-pane {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tab-pane.active {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.editor-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#task-editor,
+#memo-editor {
+  flex: 1;
+  min-height: 100px;
+  padding: 12px;
+  border: 1px solid #d0d7de;
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  font-size: 0.9rem;
+  font-family: "Consolas", "Meiryo", monospace;
+  line-height: 1.7;
+  resize: vertical;
+  overflow-y: auto;
+  background: #fff;
+}
+
+#task-editor:focus,
+#memo-editor:focus {
+  outline: none;
+  border-color: #3498db;
+  box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+}
+
+.task-save-status,
+.memo-save-status {
+  font-size: 0.75rem;
+  color: #999;
+  text-align: right;
+  margin-top: 3px;
+  min-height: 1.2em;
+  flex-shrink: 0;
+}
+
+/* Slash menu */
+.slash-menu {
+  display: none;
+  position: absolute;
+  background: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 100;
+  min-width: 280px;
+}
+
+.slash-menu.open {
+  display: block;
+}
+
+.slash-menu-item {
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #333;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slash-menu-item:hover,
+.slash-menu-item.selected {
+  background: #0969da;
+  color: #fff;
+}
+
+.slash-menu-item .slash-icon {
+  font-size: 0.8rem;
+  opacity: 0.6;
+}
+
+.slash-menu-header {
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  color: #999;
+  font-weight: 600;
+  border-bottom: 1px solid #eee;
+}
+
+/* Preview content */
+.preview-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid #d0d7de;
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  background: #fff;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.preview-content a {
+  color: #2980b9;
+  text-decoration: underline;
+}
+
+header {
+  margin-bottom: 16px;
+  flex-shrink: 0;
+}
+
+header h1 {
+  font-size: 1.4rem;
+  margin-bottom: 10px;
+  color: #2c3e50;
+}
+
+.date-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.date-nav button {
+  padding: 5px 10px;
+  border: 1px solid #ccc;
+  background: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.date-nav button:hover {
+  background: #e8e8e8;
+}
+
+.today-btn {
+  margin-left: 8px;
+  background: #3498db !important;
+  color: #fff !important;
+  border-color: #2980b9 !important;
+}
+
+.today-btn:hover {
+  background: #2980b9 !important;
+}
+
+#current-date {
+  padding: 5px 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 0.95rem;
+}
+
+/* Editor area */
+.editor-area {
+  margin-bottom: 16px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-date-label {
+  font-size: 1rem;
+  color: #2c3e50;
+  margin-bottom: 6px;
+}
+
+#note-editor {
+  width: 100%;
+  min-height: 50px;
+  max-height: none;
+  padding: 12px;
+  border: 1px solid #d0d7de;
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  font-size: 0.9rem;
+  font-family: "Consolas", "Meiryo", monospace;
+  line-height: 1.7;
+  resize: vertical;
+  background: #fff;
+}
+
+#note-editor:focus {
+  outline: none;
+  border-color: #3498db;
+  box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+}
+
+.save-status {
+  font-size: 0.75rem;
+  color: #999;
+  text-align: right;
+  margin-top: 3px;
+  min-height: 1.2em;
+}
+
+#note-preview-pane .preview-content {
+  flex: none;
+  height: 200px;
+  min-height: 50px;
+  max-height: none;
+  overflow-y: auto;
+  resize: vertical;
+}
+
+/* === Timeline === */
+.timeline {
+  border-top: 1px solid #ddd;
+  padding-top: 12px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.timeline-entry {
+  margin-bottom: 2px;
+}
+
+.timeline-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.timeline-header:hover {
+  background: #f0f7ff;
+}
+
+.timeline-header.active {
+  background: #eaf4ff;
+  border-color: #3498db;
+}
+
+.timeline-toggle {
+  font-size: 0.7rem;
+  color: #666;
+  transition: transform 0.2s;
+  width: 1em;
+}
+
+.timeline-header.open .timeline-toggle {
+  transform: rotate(90deg);
+}
+
+.timeline-date {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: #2c3e50;
+}
+
+.timeline-summary {
+  font-size: 0.75rem;
+  color: #999;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 40%;
+}
+
+.timeline-content {
+  display: none;
+  padding: 10px 16px 10px 28px;
+  background: #fafafa;
+  border: 1px solid #e0e0e0;
+  border-top: none;
+  border-radius: 0 0 4px 4px;
+  font-size: 0.88rem;
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+.timeline-content.open {
+  display: block;
+}
+
+.timeline-content a {
+  color: #2980b9;
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+.timeline-content a:hover {
+  color: #1a5276;
+}
+
+.timeline-edit-btn {
+  padding: 3px 8px;
+  border: 1px solid #ddd;
+  background: #fff;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 0.7rem;
+  color: #666;
+}
+
+.timeline-edit-btn:hover {
+  background: #e8e8e8;
+}
+
+/* === Markdown rendered content === */
+.md-rendered h1, .md-rendered h2, .md-rendered h3 {
+  margin: 0.5em 0 0.3em;
+  color: #2c3e50;
+}
+.md-rendered h1 { font-size: 1.2rem; }
+.md-rendered h2 { font-size: 1.05rem; }
+.md-rendered h3 { font-size: 0.95rem; }
+
+.md-rendered p {
+  margin: 0.3em 0;
+}
+
+.md-rendered ul, .md-rendered ol {
+  padding-left: 1.5em;
+  margin: 0.3em 0;
+}
+
+.md-rendered li {
+  margin: 0.15em 0;
+}
+
+.md-rendered code {
+  background: #f0f0f0;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 0.88em;
+}
+
+.md-rendered pre {
+  background: #2d2d2d;
+  color: #f8f8f2;
+  padding: 10px 12px;
+  border-radius: 4px;
+  overflow-x: auto;
+  margin: 0.4em 0;
+}
+
+.md-rendered pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+.md-rendered blockquote {
+  border-left: 3px solid #3498db;
+  padding-left: 10px;
+  color: #666;
+  margin: 0.4em 0;
+}
+
+.md-rendered table {
+  border-collapse: collapse;
+  margin: 0.4em 0;
+  font-size: 0.85rem;
+}
+
+.md-rendered th, .md-rendered td {
+  border: 1px solid #ddd;
+  padding: 4px 8px;
+}
+
+.md-rendered th {
+  background: #f5f5f5;
+}
+
+.md-rendered input[type="checkbox"] {
+  margin-right: 5px;
+}
+
+/* === Link insertion dialog === */
+.link-dialog-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+}
+
+.link-dialog-overlay.open {
+  display: flex;
+}
+
+.link-dialog {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px 24px;
+  width: 400px;
+  max-width: 90vw;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.link-dialog h3 {
+  margin-bottom: 16px;
+  font-size: 1rem;
+  color: #2c3e50;
+}
+
+.link-dialog label {
+  display: block;
+  font-size: 0.85rem;
+  color: #555;
+  margin-bottom: 12px;
+}
+
+.link-dialog input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.link-dialog input:focus {
+  outline: none;
+  border-color: #3498db;
+  box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+}
+
+.link-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.link-dialog-actions button {
+  padding: 6px 16px;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  background: #fff;
+  color: #333;
+}
+
+.link-dialog-actions button:hover {
+  background: #f0f0f0;
+}
+
+.link-dialog-actions button.primary {
+  background: #2ea44f;
+  color: #fff;
+  border-color: #2ea44f;
+}
+
+.link-dialog-actions button.primary:hover {
+  background: #2c974b;
+}
+
+/* === Snippet menu (< trigger) === */
+.snippet-menu {
+  display: none;
+  position: fixed;
+  background: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  max-height: 260px;
+  overflow-y: auto;
+  z-index: 200;
+  min-width: 220px;
+  padding: 4px 0;
+}
+
+.snippet-menu.open {
+  display: block;
+}
+
+.snippet-menu-item {
+  padding: 8px 14px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #333;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.snippet-menu-item:hover,
+.snippet-menu-item.selected {
+  background: #0969da;
+  color: #fff;
+}
+
+.snippet-menu-item .snippet-icon {
+  font-size: 1rem;
+  width: 1.4em;
+  text-align: center;
+}
+
+.snippet-menu-item .snippet-label {
+  font-weight: 500;
+}
+
+.snippet-menu-item .snippet-desc {
+  font-size: 0.75rem;
+  opacity: 0.7;
+  margin-left: auto;
+}
+
+/* === Copy raw MD button in preview === */
+.preview-content {
+  position: relative;
+}
+
+.copy-raw-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px 10px;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 0.75rem;
+  color: #555;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.preview-content:hover .copy-raw-btn {
+  opacity: 1;
+}
+
+.copy-raw-btn:hover {
+  background: #f0f0f0;
+}
+
+.copy-raw-btn.copied {
+  background: #2ea44f;
+  color: #fff;
+  border-color: #2ea44f;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.panel-center {
+  overflow-y: auto;
+}
+
+.daily-section {
+  margin-top: 8px;
+}
+
+.daily-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.daily-section-header h3 {
+  font-size: 0.95rem;
+}
+
+#schedule-meetings {
+  padding: 5px 10px;
+  border: 1px solid #2980b9;
+  border-radius: 4px;
+  background: #3498db;
+  color: #fff;
+  cursor: pointer;
+}
+
+#schedule-meetings:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+#schedule-status {
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+#schedule-status.failed {
+  color: #b42318;
+}
+
+#mtg-editor {
+  width: 100%;
+  height: 110px;
+  min-height: 60px;
+  padding: 12px;
+  border: 1px solid #d0d7de;
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  font: 0.9rem/1.7 "Consolas", "Meiryo", monospace;
+  resize: vertical;
+}
+
+#mtg-editor:focus {
+  outline: 2px solid #3498db;
+}
+
+#mtg-preview {
+  flex: none;
+  height: 110px;
+  min-height: 60px;
+  resize: vertical;
+}
+
+.panel-center .timeline {
+  flex: 1 0 160px;
+}

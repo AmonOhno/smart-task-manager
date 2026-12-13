@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Notes & Tasks</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+  <div class="error-banner" id="error-banner"></div>
+  <div class="layout" id="app-layout">
+    <!-- Panel 1: 左ペイン（タスク一覧） -->
+    <aside class="panel-left" id="panel-left">
+      <div class="panel-header">
+        <h2 class="panel-title">タスク一覧</h2>
+        <a href="https://github.com/ohno-a_worksap/my-task/tree/master/app" target="_blank" rel="noopener noreferrer">repo</a>
+      </div>
+      <div class="tab-bar">
+        <button class="tab-btn" data-target="task-edit-pane">Edit</button>
+        <button class="tab-btn active" data-target="task-preview-pane">Preview</button>
+      </div>
+      <div class="tab-pane" id="task-edit-pane">
+        <div class="editor-wrap">
+          <textarea id="task-editor" placeholder="タスクを自由に記載（Markdown対応）&#10;「/」でプロジェクト挿入"></textarea>
+          <div class="slash-menu" id="slash-menu"></div>
+        </div>
+        <div class="task-save-status" id="task-save-status"></div>
+      </div>
+      <div class="tab-pane active" id="task-preview-pane">
+        <div class="preview-content md-rendered" id="task-preview"></div>
+      </div>
+    </aside>
+
+    <!-- リサイザー 1 -->
+    <div class="resizer" id="resizer-1" title="幅を調整"></div>
+
+    <!-- Panel 2: 中央ペイン（日ごとノート） -->
+    <main class="panel-center" id="panel-center">
+      <header>
+        <h1>Daily Notes</h1>
+        <div class="date-nav">
+          <button id="prev-date" title="前日">◀</button>
+          <input type="date" id="current-date">
+          <button id="next-date" title="翌日">▶</button>
+          <button id="today-btn" class="today-btn">今日</button>
+        </div>
+      </header>
+
+      <div class="editor-area">
+        <h2 class="editor-date-label" id="editor-date-label"></h2>
+        <section class="daily-section">
+          <div class="daily-section-header">
+            <h3>MTG</h3>
+            <button id="schedule-meetings" type="button">スケジュールセット</button>
+          </div>
+          <div class="tab-bar">
+            <button class="tab-btn" data-target="mtg-edit-pane">Edit</button>
+            <button class="tab-btn active" data-target="mtg-preview-pane">Preview</button>
+          </div>
+          <div class="tab-pane" id="mtg-edit-pane">
+            <textarea id="mtg-editor" aria-label="MTG" placeholder="- 10:00 定例MTG [Meet](https://...)"></textarea>
+          </div>
+          <div class="tab-pane active" id="mtg-preview-pane">
+            <div class="preview-content md-rendered" id="mtg-preview"></div>
+          </div>
+          <div id="schedule-status" role="status" aria-live="polite"></div>
+        </section>
+        <section class="daily-section">
+          <div class="daily-section-header"><h3>タスク</h3></div>
+          <div class="tab-bar">
+            <button class="tab-btn" data-target="note-edit-pane">Edit</button>
+            <button class="tab-btn active" data-target="note-preview-pane">Preview</button>
+          </div>
+          <div class="tab-pane" id="note-edit-pane">
+            <textarea id="note-editor" aria-label="日次タスク" placeholder="Markdown形式で自由に記載してください"></textarea>
+          </div>
+          <div class="tab-pane active" id="note-preview-pane">
+            <div class="preview-content md-rendered" id="note-preview"></div>
+          </div>
+        </section>
+        <div class="save-status" id="save-status" role="status"></div>
+      </div>
+
+      <section class="timeline" id="timeline"></section>
+    </main>
+
+    <!-- リサイザー 2 -->
+    <div class="resizer" id="resizer-2" title="幅を調整"></div>
+
+    <!-- Panel 3: 右ペイン（メモ用ノート） -->
+    <aside class="panel-right" id="panel-right">
+      <h2 class="panel-title">メモ</h2>
+      <div class="tab-bar">
+        <button class="tab-btn" data-target="memo-edit-pane">Edit</button>
+        <button class="tab-btn active" data-target="memo-preview-pane">Preview</button>
+      </div>
+      <div class="tab-pane" id="memo-edit-pane">
+        <div class="editor-wrap">
+          <textarea id="memo-editor" placeholder="自由にメモを記載（Markdown対応）"></textarea>
+        </div>
+        <div class="memo-save-status" id="memo-save-status"></div>
+      </div>
+      <div class="tab-pane active" id="memo-preview-pane">
+        <div class="preview-content md-rendered" id="memo-preview"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Snippet menu (triggered by <) -->
+  <div class="snippet-menu" id="snippet-menu"></div>
+
+  <!-- Link insertion dialog -->
+  <div class="link-dialog-overlay" id="link-dialog-overlay">
+    <div class="link-dialog">
+      <h3>🔗 リンク挿入</h3>
+      <label>表示テキスト
+        <input type="text" id="link-text" placeholder="リンクの表示名">
+      </label>
+      <label>URL
+        <input type="text" id="link-url" placeholder="https://...">
+      </label>
+      <div class="link-dialog-actions">
+        <button id="link-cancel">キャンセル</button>
+        <button id="link-insert" class="primary">挿入</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="note-format.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
