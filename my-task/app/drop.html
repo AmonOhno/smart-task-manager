@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>受信箱へ送る</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", "Meiryo", sans-serif; background: #f5f5f5; color: #333; line-height: 1.6; }
+    main { max-width: 640px; margin: 0 auto; padding: 20px 16px 40px; }
+    h1 { font-size: 1.25rem; margin: 0 0 4px; }
+    .lead { font-size: 0.85rem; color: #666; margin: 0 0 16px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin: 14px 0 4px; }
+    input[type="password"], textarea { width: 100%; padding: 10px; border: 1px solid #d0d7de; border-radius: 6px; font: inherit; background: #fff; }
+    textarea { min-height: 200px; resize: vertical; font-family: "Consolas", "Meiryo", monospace; }
+    .row { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; margin-top: 6px; }
+    button { margin-top: 18px; width: 100%; padding: 12px; border: none; border-radius: 6px; background: #3498db; color: #fff; font-size: 1rem; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    #status { margin-top: 14px; font-size: 0.9rem; white-space: pre-wrap; }
+    #status.ok { color: #1a7f37; }
+    #status.error { color: #b42318; }
+    .note { margin-top: 24px; font-size: 0.75rem; color: #888; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>📥 受信箱へ送る</h1>
+    <p class="lead">ここから送ったメモ・ファイルは業務PCの受信箱に保存されます。この画面からは送信済みの内容やタスクは見えません。</p>
+    <form id="drop-form" autocomplete="off">
+      <label for="token">ドロップ用トークン</label>
+      <input type="password" id="token" required autocomplete="off" spellcheck="false">
+      <div class="row"><input type="checkbox" id="remember"><label for="remember" style="margin:0;font-weight:normal">この端末に記憶する</label></div>
+
+      <label for="text">メモ</label>
+      <textarea id="text" placeholder="週明けにやること、思いついたことなど"></textarea>
+
+      <label for="files">添付ファイル（最大10件・合計10MB）</label>
+      <input type="file" id="files" multiple>
+
+      <button type="submit" id="submit">送信</button>
+    </form>
+    <div id="status" role="status" aria-live="polite"></div>
+    <p class="note">送信後、内容は業務PCでデバイス認証（Windows Hello 等）を行った場合にのみ閲覧できます。</p>
+  </main>
+  <script src="drop.js"></script>
+</body>
+</html>

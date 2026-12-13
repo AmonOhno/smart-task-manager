@@ -778,3 +778,113 @@ header h1 {
 .panel-center .timeline {
   flex: 1 0 160px;
 }
+
+/* === 受信箱（添付エリア） === */
+.inbox-open-btn {
+  padding: 3px 10px;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.inbox-open-btn:hover {
+  background: #f0f0f0;
+}
+
+.link-dialog.inbox-dialog {
+  width: min(680px, 92vw);
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.inbox-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.inbox-dialog-header button {
+  border: none;
+  background: none;
+  font-size: 1rem;
+  cursor: pointer;
+  color: #666;
+}
+
+#inbox-body button {
+  padding: 6px 12px;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+#inbox-body button.primary {
+  background: #3498db;
+  border-color: #2980b9;
+  color: #fff;
+}
+
+#inbox-body button.danger {
+  color: #b42318;
+}
+
+#inbox-body button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+#inbox-body input[type="text"] {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  font-family: "Consolas", "Meiryo", monospace;
+}
+
+.inbox-message {
+  font-size: 0.8rem;
+  color: #555;
+  margin: 8px 0;
+}
+
+.inbox-message.error {
+  color: #b42318;
+}
+
+.inbox-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.inbox-item {
+  border: 1px solid #e1e4e8;
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin: 10px 0;
+  background: #fafbfc;
+}
+
+.inbox-item-date {
+  font-size: 0.75rem;
+  color: #888;
+}
+
+.inbox-item-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 0.85rem/1.6 "Consolas", "Meiryo", monospace;
+  margin: 6px 0;
+}
+
+.inbox-item-files {
+  list-style: none;
+  font-size: 0.8rem;
+}

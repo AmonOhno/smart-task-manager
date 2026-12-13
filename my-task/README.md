@@ -23,6 +23,18 @@ node app/server.js
 
 ブラウザで http://localhost:49849 を開く。
 
+## 受信箱（添付エリア）
+
+業務PCを開かない日に、私用端末から `<パブリックURL>/drop` でメモ・ファイルを送れます（書き込み専用）。
+送られた内容は、業務PC上の http://localhost:49849 で「📥 受信箱」を開き、Windows Hello 等のデバイス認証を通した後にのみ閲覧できます。
+初回セットアップと仕様は [app/docs/spec.md](app/docs/spec.md#受信箱添付エリア) を参照。
+
+パブリックURLからはタスク等を見せず送信ページだけ公開する場合は、次のように起動します。
+
+```powershell
+$env:INBOX_PUBLIC_DROP_ONLY = "1"; node app/server.js
+```
+
 ## データの管理
 
 - `data/` は `.gitignore` で無視されている

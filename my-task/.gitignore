@@ -48,3 +48,6 @@ pnpm-debug.log*
 *.7z
 
 /training/**
+
+# 受信箱（外部端末から送られたメモ・添付と認証情報）
+/inbox/

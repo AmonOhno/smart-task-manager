@@ -4,6 +4,7 @@ const path = require("path");
 const { exec } = require("child_process");
 
 const { parseMeetings, createQueue } = require("./scheduler");
+const { createInbox } = require("./inbox-server");
 const scheduleMeetings = createQueue();
 
 const PORT = 49849;
@@ -14,6 +15,8 @@ const TASK_FILE = path.join(DATA_DIR, "task.md");
 const MEMO_FILE = path.join(DATA_DIR, "memo.md");
 const NOTES_DIR = path.join(DATA_DIR, "notes");
 const TASKS_DIR = path.resolve(APP_DIR, "_tasks");
+// 受信箱（添付エリア）の保存先。環境変数 INBOX_DIR で変更可能
+const inbox = createInbox({ dir: path.resolve(APP_DIR, "../inbox"), port: PORT });
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -65,6 +68,38 @@ const server = http.createServer(async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (inbox.isBlockedPublicRequest(req, pathname)) {
+    res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Forbidden");
+    return;
+  }
+
+  // 受信箱 API（外部からの書き込み専用ドロップ / 業務PCでのデバイス認証付き閲覧）
+  if (pathname.startsWith("/api/inbox/")) {
+    res.removeHeader("Access-Control-Allow-Origin");
+    res.removeHeader("Access-Control-Allow-Methods");
+    res.removeHeader("Access-Control-Allow-Headers");
+    await inbox.handle(req, res, pathname);
+    return;
+  }
+
+  // 外部端末用ドロップページ
+  if ((pathname === "/drop" || pathname === "/drop.html") && req.method === "GET") {
+    res.removeHeader("Access-Control-Allow-Origin");
+    fs.readFile(path.join(APP_DIR, "drop.html"), (err, data) => {
+      if (err) { res.writeHead(404); res.end("Not Found"); return; }
+      res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+      });
+      res.end(data);
+    });
+    return;
+  }
 
   if (pathname === "/api/schedule-meetings") {
     res.removeHeader("Access-Control-Allow-Origin");
@@ -299,6 +334,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`Daily Notes server running at http://localhost:${PORT}`);
+  console.log(`受信箱デバイス登録コード（この起動中のみ有効・登録すると再発行）: ${inbox.getSetupCode()}`);
   scheduleMeetings([]).then(({ cleanup }) => {
     console.log(`過去MTGタスクの削除: ${cleanup.deleted}件`);
     if (cleanup.errors.length) console.error("過去MTGタスクの削除失敗:", cleanup.errors.join("\n"));
