@@ -1,5 +1,6 @@
 // 業務PC用 受信ページ（受信のみ）
-// 「メモを受信」→ Windows Hello 認証 → 中継サーバーから暗号文を取得 → 署名検証・復号 → 保存先フォルダへ書き出し → 中継サーバーから削除
+// 「メモを受信」→ Windows Hello 認証 → 中継サーバーから暗号文を取得 → 署名検証・復号 → 画面に表示
+// 本文はコピー、添付はブラウザの通常ダウンロード（ダウンロードフォルダ）。中継サーバーからは「削除」を押したときに消す
 (() => {
   "use strict";
   const C = window.E2ECrypto;
@@ -9,6 +10,8 @@
   const store = createStore("daily-notes-relay-work");
   const $ = (id) => document.getElementById(id);
   let keys = null;
+  let session = null;
+  let objectUrls = [];
 
   const toBuffer = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
   const toB64url = (buf) => C.toB64(new Uint8Array(buf)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -24,49 +27,28 @@
     return error.message;
   }
 
-  // --- 保存先フォルダ ---
-  async function pickFolder() {
-    if (!window.showDirectoryPicker) throw new Error("このブラウザはフォルダへの保存に対応していません（Edge / Chrome を使用してください）。");
-    const handle = await window.showDirectoryPicker({ id: "daily-notes-inbox", mode: "readwrite" });
-    await store.set("folder", handle);
-    $("folder-name").textContent = handle.name;
-    return handle;
+  function formatSize(bytes) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
   }
 
-  async function folderWithPermission() {
-    let handle = await store.get("folder");
-    if (!handle) handle = await pickFolder();
-    const options = { mode: "readwrite" };
-    if ((await handle.queryPermission(options)) !== "granted" && (await handle.requestPermission(options)) !== "granted") {
-      throw new Error("保存先フォルダへの書き込みが許可されませんでした。");
+  async function copyText(text, button) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // クリップボード API が使えない場合は一時的なテキストエリアでコピー
+      const area = el("textarea", { value: text });
+      document.body.append(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
     }
-    return handle;
+    button.textContent = "✓ コピーしました";
+    setTimeout(() => { button.textContent = "本文をコピー"; }, 1500);
   }
 
-  async function writeFile(dir, name, data) {
-    const file = await dir.getFileHandle(name, { create: true });
-    const writable = await file.createWritable();
-    await writable.write(data);
-    await writable.close();
-  }
-
-  async function saveItem(folder, id, { createdAt, payload }) {
-    const files = Array.isArray(payload.files) ? payload.files.slice(0, 10) : [];
-    const names = F.attachmentNames(files.map((file) => file.name));
-    let dirName = F.folderName(createdAt, id);
-    // 同名フォルダがあれば別名にする（上書きしない）
-    for (let i = 2; ; i++) {
-      try { await folder.getDirectoryHandle(dirName); } catch { break; }
-      dirName = `${F.folderName(createdAt, id)}_${i}`;
-    }
-    const dir = await folder.getDirectoryHandle(dirName, { create: true });
-    const text = typeof payload.text === "string" ? payload.text : "";
-    await writeFile(dir, "memo.md", F.memoMarkdown({ text, createdAt, receivedAt: new Date().toISOString(), attachments: names }));
-    for (let i = 0; i < files.length; i++) await writeFile(dir, names[i], C.fromB64(String(files[i].data || "")));
-    return { dirName, text, attachments: names };
-  }
-
-  // --- Windows Hello 認証 → 短命セッション ---
+  // --- Windows Hello 認証 → 短命セッション（10分） ---
   async function authenticate() {
     const options = JSON.parse(await relay({ keys, device: DEVICE, method: "POST", path: "/v1/auth/options", body: "{}" }));
     const credential = await navigator.credentials.get({
@@ -86,43 +68,72 @@
     return result.token;
   }
 
-  function renderResults(saved, failed) {
-    const items = saved.map((item) => el("article", { className: "item" }, [
-      el("div", { className: "item-date", textContent: `保存先: ${item.dirName}` }),
-      el("pre", { className: "item-text", textContent: item.text || "（本文なし）" }),
-      item.attachments.length ? el("ul", {}, item.attachments.map((name) => el("li", { textContent: `📎 ${name}` }))) : "",
-    ]));
-    const failures = failed.map((message) => el("p", { className: "error", textContent: `⚠ ${message}` }));
-    $("results").replaceChildren(...items, ...failures);
+  function renderItem(message, { createdAt, payload }) {
+    const text = typeof payload.text === "string" ? payload.text : "";
+    const files = Array.isArray(payload.files) ? payload.files.slice(0, 10) : [];
+    const names = F.attachmentNames(files.map((file) => file.name));
+    const copyBtn = el("button", { textContent: "本文をコピー", disabled: !text });
+    const deleteBtn = el("button", { className: "danger", textContent: "削除" });
+    copyBtn.addEventListener("click", () => copyText(text, copyBtn));
+
+    const links = files.map((file, i) => {
+      let bytes;
+      try { bytes = C.fromB64(String(file.data || "")); } catch { return el("li", { textContent: `⚠ ${names[i]}（読み込めません）` }); }
+      // 外部から持ち込まれたファイルなので、ブラウザで開かず必ずダウンロードさせる
+      const url = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
+      objectUrls.push(url);
+      return el("li", {}, [el("a", { href: url, download: names[i], textContent: `📎 ${names[i]}` }), ` (${formatSize(bytes.length)})`]);
+    });
+
+    const article = el("article", { className: "item" }, [
+      el("div", { className: "item-date", textContent: `送信 ${new Date(createdAt).toLocaleString("ja-JP")}` }),
+      el("pre", { className: "item-text", textContent: text || "（本文なし）" }),
+      links.length ? el("ul", {}, links) : "",
+      el("div", { className: "actions" }, [copyBtn, deleteBtn]),
+    ]);
+
+    deleteBtn.addEventListener("click", async () => {
+      if (!confirm("このメモを中継サーバーから削除しますか？（コピー・ダウンロードが済んでいることを確認してください）")) return;
+      deleteBtn.disabled = true;
+      try {
+        await relay({ keys, device: DEVICE, method: "POST", path: `/v1/messages/${message.id}/delete`, body: "{}", session });
+        article.remove();
+        if (!$("results").querySelector(".item")) setStatus("すべて削除しました。", "ok");
+      } catch (error) {
+        deleteBtn.disabled = false;
+        setStatus(error.status === 401 ? "認証の有効期限（10分）が切れました。もう一度「メモを受信」を押してください。" : error.message, "error");
+      }
+    });
+    return article;
   }
 
   async function receive() {
     $("receive-button").disabled = true;
+    objectUrls.forEach((url) => URL.revokeObjectURL(url));
+    objectUrls = [];
     $("results").replaceChildren();
     try {
-      setStatus("保存先フォルダを確認中…");
-      const folder = await folderWithPermission();
       setStatus("私用デバイスの鍵を確認中…");
       const senderKeys = await loadPeerKeys({ store, keys, device: DEVICE });
       $("peer-fingerprint").textContent = await C.fingerprint(senderKeys);
       setStatus("Windows Hello で認証してください…");
-      const session = await authenticate();
+      session = await authenticate();
       setStatus("受信中…");
       const { messages } = JSON.parse(await relay({ keys, device: DEVICE, method: "GET", path: "/v1/messages", session }));
-      const saved = [];
-      const failed = [];
-      for (const message of messages.sort((a, b) => (a.id < b.id ? -1 : 1))) {
+      const items = [];
+      let failed = 0;
+      for (const message of messages.sort((a, b) => (a.id < b.id ? 1 : -1))) {
         try {
           const envelope = await relay({ keys, device: DEVICE, method: "GET", path: `/v1/messages/${message.id}`, session });
-          const decrypted = await C.decryptMessage({ envelope, me: DEVICE, recipientEncPrivate: keys.encPrivate, senderKeys });
-          saved.push(await saveItem(folder, message.id, decrypted));
-          await relay({ keys, device: DEVICE, method: "POST", path: `/v1/messages/${message.id}/delete`, body: "{}", session });
+          items.push(renderItem(message, await C.decryptMessage({ envelope, me: DEVICE, recipientEncPrivate: keys.encPrivate, senderKeys })));
         } catch (error) {
-          failed.push(`${message.id}: ${error.message}（中継サーバーに残しています）`);
+          failed++;
+          items.push(el("p", { className: "error", textContent: `⚠ 読み込めないメモ（${message.id}）: ${error.message}` }));
         }
       }
-      renderResults(saved, failed);
-      setStatus(messages.length ? `${saved.length}件受信し、「${folder.name}」に保存しました。` : "新しいメモはありません。", failed.length ? "error" : "ok");
+      $("results").replaceChildren(...items);
+      if (!messages.length) setStatus("新しいメモはありません。", "ok");
+      else setStatus(`${messages.length - failed}件のメモがあります。コピー・ダウンロードが済んだら「削除」で中継サーバーから消してください（未削除のものは30日で自動削除）。`, failed ? "error" : "ok");
     } catch (error) {
       setStatus(webauthnError(error), "error");
     } finally {
@@ -147,7 +158,7 @@
       keys = generated;
       $("pair-code").value = "";
       await showMain();
-      setStatus("ペアリングしました。「メモを受信」を押すと、初回は保存先フォルダを選択します。", "ok");
+      setStatus("ペアリングしました。", "ok");
     } catch (error) {
       setStatus(webauthnError(error), "error");
     } finally {
@@ -159,15 +170,12 @@
     $("pair-section").hidden = true;
     $("main-section").hidden = false;
     $("my-fingerprint").textContent = await C.fingerprint(keys.publicKeys);
-    const folder = await store.get("folder");
-    if (folder) $("folder-name").textContent = folder.name;
     const pinned = await store.get("peerKeys");
     if (pinned) $("peer-fingerprint").textContent = await C.fingerprint(pinned);
   }
 
   $("pair-button").addEventListener("click", pair);
   $("receive-button").addEventListener("click", receive);
-  $("folder-button").addEventListener("click", () => pickFolder().catch((error) => { if (error.name !== "AbortError") setStatus(error.message, "error"); }));
 
   (async () => {
     if (!window.crypto?.subtle || !window.indexedDB || !window.PublicKeyCredential) return setStatus("このブラウザは必要な機能（暗号化・Windows Hello）に対応していません。", "error");
