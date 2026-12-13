@@ -56,7 +56,76 @@
     }
   });
 
+  // --- 音声入力（Web Speech API）。確定した文字だけをカーソル位置に挿入する ---
+  // 注意: Chrome / Safari の音声認識は、音声をブラウザ提供元（Google / Apple）のサーバーで文字にする（暗号化前）
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+
+  function insertAtCursor(textarea, value) {
+    const start = textarea.selectionStart ?? textarea.value.length;
+    const end = textarea.selectionEnd ?? start;
+    textarea.setRangeText(value, start, end, "end");
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  function stopVoice() {
+    if (recognition) recognition.stop();
+  }
+
+  function startVoice() {
+    recognition = new Recognition();
+    recognition.lang = "ja-JP";
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.onresult = (event) => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        if (result.isFinal) insertAtCursor($("text"), result[0].transcript);
+        else interim += result[0].transcript;
+      }
+      $("voice-preview").textContent = interim;
+      $("voice-preview").hidden = !interim;
+    };
+    recognition.onerror = (event) => {
+      if (event.error === "no-speech" || event.error === "aborted") return;
+      const messages = {
+        "not-allowed": "マイクの使用が許可されていません。ブラウザの設定でこのサイトのマイクを許可してください。",
+        "service-not-allowed": "このブラウザでは音声認識が使えません。キーボードの音声入力（マイクボタン）をご利用ください。",
+        "audio-capture": "マイクが見つかりません。",
+        network: "音声認識サービスに接続できません。",
+      };
+      setStatus(messages[event.error] || `音声入力エラー: ${event.error}`, "error");
+    };
+    recognition.onend = () => {
+      recognition = null;
+      $("voice-button").setAttribute("aria-pressed", "false");
+      $("voice-button").textContent = "🎤 音声入力";
+      $("voice-preview").hidden = true;
+      if ($("status").textContent.startsWith("話してください")) setStatus("");
+    };
+    recognition.start();
+    $("voice-button").setAttribute("aria-pressed", "true");
+    $("voice-button").textContent = "■ 停止";
+    $("text").focus();
+    setStatus("話してください。終わったら「停止」を押します。");
+  }
+
+  if (Recognition) {
+    $("voice-button").hidden = false;
+    $("voice-button").addEventListener("click", () => {
+      if (recognition) return stopVoice();
+      try {
+        startVoice();
+      } catch (error) {
+        recognition = null;
+        setStatus(`音声入力を開始できません: ${error.message}`, "error");
+      }
+    });
+  }
+
   $("send-button").addEventListener("click", async () => {
+    stopVoice();
     if (!peerKeys) await showMain();
     if (!peerKeys) return;
     const files = [...$("files").files];

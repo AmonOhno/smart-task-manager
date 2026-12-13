@@ -250,17 +250,12 @@ test("non-API paths fall through to static assets", async () => {
   assert.equal(await (await worker.fetch(new Request(`${BASE}/work.html`), env)).text(), "asset");
 });
 
-test("saved file names are safe on Windows and never collide with memo.md", () => {
+test("download file names are safe on Windows and never collide within a memo", () => {
   assert.equal(Files.sanitizeFileName("C:\\Users\\x\\report.pdf"), "report.pdf");
   assert.equal(Files.sanitizeFileName("../../etc/passwd"), "passwd");
   assert.equal(Files.sanitizeFileName("..."), "attachment");
   assert.equal(Files.sanitizeFileName('a<b>:"c|?*.txt'), "a_b___c___.txt");
   assert.equal(Files.sanitizeFileName("CON.txt"), "_CON.txt");
   assert.equal(Files.sanitizeFileName("nul"), "_nul");
-  assert.deepEqual(Files.attachmentNames(["memo.md", "a.txt", "A.txt", "../a.txt"]), ["memo (2).md", "a.txt", "A (2).txt", "a (3).txt"]);
-  assert.match(Files.folderName("2026-12-13T00:30:15.000Z", "000001765000000000-1a2b3c4d5e6f7a8b"), /^\d{4}-\d{2}-\d{2}_\d{6}_5e6f7a8b$/);
-  const md = Files.memoMarkdown({ text: "本文", createdAt: "2026-12-13T00:00:00Z", receivedAt: "2026-12-14T00:00:00Z", attachments: ["a.txt"] });
-  assert.match(md, /^# 私用デバイスからのメモ/);
-  assert.match(md, /- 添付: a\.txt/);
-  assert.match(md, /本文\n$/);
+  assert.deepEqual(Files.attachmentNames(["memo.md", "a.txt", "A.txt", "../a.txt"]), ["memo.md", "a.txt", "A (2).txt", "a (3).txt"]);
 });

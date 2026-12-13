@@ -25,3 +25,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .settings summary { cursor: pointer; color: #555; margin-bottom: 8px; }
 .keys button { padding: 2px 8px; font-size: 0.75rem; margin-left: 6px; }
 p.error { color: #b42318; font-size: 0.85rem; white-space: pre-wrap; }
+.actions { display: flex; gap: 8px; margin-top: 8px; }
+.label-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+#voice-button[aria-pressed="true"] { background: #fdecea; border-color: #b42318; color: #b42318; }
+#voice-preview { color: #888; font-style: italic; margin: 4px 0 0; }

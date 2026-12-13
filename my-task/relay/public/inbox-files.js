@@ -1,4 +1,4 @@
-// 受信したメモ・添付をローカルフォルダへ保存するときの名前付け・本文生成（ブラウザ / Node 共通）
+// 受信した添付ファイルをダウンロードするときの名前付け（ブラウザ / Node 共通）
 ((root) => {
   "use strict";
   const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
@@ -14,20 +14,9 @@
     return base;
   }
 
-  function pad(n) {
-    return String(n).padStart(2, "0");
-  }
-
-  // 例: 2026-12-13_093015_1a2b3c4d
-  function folderName(createdAt, id) {
-    const d = new Date(createdAt);
-    const stamp = Number.isNaN(d.getTime()) ? "unknown-date" : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-    return `${stamp}_${String(id).replace(/[^0-9a-f]/gi, "").slice(-8) || "item"}`;
-  }
-
-  // 添付ファイル名を決める（memo.md と衝突しない・重複しない）
+  // 添付ファイル名を決める（同じメモ内で重複しない）
   function attachmentNames(names) {
-    const used = new Set(["memo.md"]);
+    const used = new Set();
     return names.map((raw) => {
       const safe = sanitizeFileName(raw);
       const dot = safe.lastIndexOf(".");
@@ -40,20 +29,7 @@
     });
   }
 
-  function memoMarkdown({ text, createdAt, receivedAt, attachments }) {
-    const format = (value) => new Date(value).toLocaleString("ja-JP");
-    const lines = [
-      "# 私用デバイスからのメモ",
-      "",
-      `- 送信日時: ${format(createdAt)}`,
-      `- 受信日時: ${format(receivedAt)}`,
-    ];
-    if (attachments.length) lines.push(`- 添付: ${attachments.join(", ")}`);
-    lines.push("", text || "（本文なし）", "");
-    return lines.join("\n");
-  }
-
-  const api = { sanitizeFileName, folderName, attachmentNames, memoMarkdown };
+  const api = { sanitizeFileName, attachmentNames };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.InboxFiles = api;
 })(globalThis);

@@ -11,7 +11,7 @@
 <body>
   <main>
     <h1>📥 メモ受信（業務PC）</h1>
-    <p class="lead">私用デバイスから送られたメモ・ファイルを、Windows Hello で認証してから受信し、この PC のフォルダに保存します。</p>
+    <p class="lead">私用デバイスから送られたメモを、Windows Hello で認証してから表示します。本文はそのままコピーでき、添付ファイルはダウンロードフォルダに保存されます。</p>
 
     <section id="pair-section" hidden>
       <h2>この業務PCをペアリング</h2>
@@ -28,7 +28,6 @@
       <details class="settings">
         <summary>設定・確認</summary>
         <div class="keys">
-          <div>保存先フォルダ: <code id="folder-name">未選択</code> <button type="button" id="folder-button">変更</button></div>
           <div>この業務PCの鍵指紋: <code id="my-fingerprint"></code></div>
           <div>私用デバイスの鍵指紋: <code id="peer-fingerprint">（受信時に確認）</code></div>
           <p class="hint">初回は、私用デバイスの画面に表示される指紋と一致することを確認してください。</p>
