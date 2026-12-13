@@ -45,7 +45,28 @@
 - 受信しただけでは中継サーバーから消えない。コピー・ダウンロードが済んだら「削除」を押す（タブを閉じても、再度「メモを受信」で同じメモを表示できる）
 - 復号した内容はページのメモリ上にだけ置き、ブラウザのストレージには保存しない
 
-## デプロイ（私用PCで実施・初回も更新時も同じ）
+## 自動デプロイ（GitHub Actions）
+
+`.github/workflows/relay.yml` が、`my-task/relay` の変更を検知して動く。
+
+| きっかけ | 内容 |
+| --- | --- |
+| PR の作成・更新 | テスト + Cloudflare に接続しない構成チェック（`node deploy.mjs --dry-run`） |
+| main へのマージ（push） | 上記に加えて Cloudflare Workers へ本番デプロイ（`node deploy.mjs --ci`） |
+| Actions タブの「Run workflow」 | 手動で本番デプロイ |
+
+### 初回の設定（GitHub の Settings → Secrets and variables → Actions）
+
+| 種類 | 名前 | 値 |
+| --- | --- | --- |
+| Secret | `CLOUDFLARE_API_TOKEN` | Cloudflare ダッシュボード → My Profile → API Tokens →「Edit Cloudflare Workers」テンプレートで作成したトークン |
+| Secret | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare ダッシュボードの Workers & Pages 画面右側にある Account ID |
+| Variable | `RELAY_KV_ID` | KV namespace の id（`npx wrangler kv namespace list` の `RELAY` の id。手元の `wrangler.toml` や `.kv-namespace-id` に書いたものと同じ） |
+
+- `PAIRING_CODE` は Cloudflare 側のシークレットで、Actions は読み書きしない（ログに出ないようにするため）。未登録のときはデプロイ後にエラーで知らせるので、私用PCで `npx wrangler secret put PAIRING_CODE --name daily-notes-relay` を実行する
+- KV namespace の作成も Actions では行わない。初回は下の手動デプロイを一度実行するか、`npx wrangler kv namespace create RELAY` で作成する
+
+## 手動デプロイ（私用PCで実施）
 
 ```bash
 cd my-task/relay
