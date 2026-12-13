@@ -15,7 +15,7 @@ const TASK_FILE = path.join(DATA_DIR, "task.md");
 const MEMO_FILE = path.join(DATA_DIR, "memo.md");
 const NOTES_DIR = path.join(DATA_DIR, "notes");
 const TASKS_DIR = path.resolve(APP_DIR, "_tasks");
-// 受信箱（添付エリア）の保存先。環境変数 INBOX_DIR で変更可能
+// 受信箱（添付エリア）の受信済みデータ・鍵の保存先。環境変数 INBOX_DIR で変更可能
 const inbox = createInbox({ dir: path.resolve(APP_DIR, "../inbox"), port: PORT });
 
 const MIME_TYPES = {
@@ -60,49 +60,28 @@ function readBody(req, limit = Infinity) {
   });
 }
 
+const LOCAL_HOSTS = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const pathname = url.pathname;
 
-  // CORS headers for local dev
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-
-  if (inbox.isBlockedPublicRequest(req, pathname)) {
-    res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
-    res.end("Forbidden");
+  // 業務PC上のブラウザからのアクセスのみ受け付ける（DNS リバインディング・他サイトからの読み書き対策）
+  // Host が localhost でないもの、他オリジンからの要求は全て拒否する（CORS ヘッダーも返さない）
+  const origin = req.headers.origin;
+  if (!LOCAL_HOSTS.includes(req.headers.host) || (origin && !LOCAL_HOSTS.some((host) => origin === `http://${host}`)) || req.headers["sec-fetch-site"] === "cross-site") {
+    res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: "業務PC上の http://localhost からのみ利用できます。" }));
     return;
   }
 
-  // 受信箱 API（外部からの書き込み専用ドロップ / 業務PCでのデバイス認証付き閲覧）
+  // 受信箱 API（中継サーバー経由で私用デバイスとやり取り。WebAuthn デバイス認証が必要）
   if (pathname.startsWith("/api/inbox/")) {
-    res.removeHeader("Access-Control-Allow-Origin");
-    res.removeHeader("Access-Control-Allow-Methods");
-    res.removeHeader("Access-Control-Allow-Headers");
     await inbox.handle(req, res, pathname);
     return;
   }
 
-  // 外部端末用ドロップページ
-  if ((pathname === "/drop" || pathname === "/drop.html") && req.method === "GET") {
-    res.removeHeader("Access-Control-Allow-Origin");
-    fs.readFile(path.join(APP_DIR, "drop.html"), (err, data) => {
-      if (err) { res.writeHead(404); res.end("Not Found"); return; }
-      res.writeHead(200, {
-        "Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
-        "Referrer-Policy": "no-referrer",
-        "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "no-store",
-      });
-      res.end(data);
-    });
-    return;
-  }
-
   if (pathname === "/api/schedule-meetings") {
-    res.removeHeader("Access-Control-Allow-Origin");
     const hosts = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
     if (!hosts.includes(req.headers.host) || (req.headers.origin && !hosts.some((host) => req.headers.origin === `http://${host}`)) || req.headers["sec-fetch-site"] === "cross-site") {
       res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
@@ -125,12 +104,6 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ error: e.message }));
     }
-    return;
-  }
-
-  if (req.method === "OPTIONS") {
-    res.writeHead(204);
-    res.end();
     return;
   }
 
@@ -323,7 +296,7 @@ const server = http.createServer(async (req, res) => {
   let filePath = pathname === "/" ? "/index.html" : pathname;
   filePath = path.join(APP_DIR, filePath);
 
-  if (!filePath.startsWith(APP_DIR)) {
+  if (!filePath.startsWith(APP_DIR + path.sep)) {
     res.writeHead(403);
     res.end("Forbidden");
     return;

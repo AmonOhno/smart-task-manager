@@ -837,7 +837,8 @@ header h1 {
   cursor: default;
 }
 
-#inbox-body input[type="text"] {
+#inbox-body input[type="text"],
+#inbox-body input[type="password"] {
   display: block;
   width: 100%;
   margin-top: 4px;
@@ -887,4 +888,41 @@ header h1 {
 .inbox-item-files {
   list-style: none;
   font-size: 0.8rem;
+}
+
+#inbox-body label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin: 8px 0;
+}
+
+.inbox-keys {
+  font: 0.75rem/1.6 "Consolas", "Meiryo", monospace;
+  background: #f6f8fa;
+  border: 1px solid #e1e4e8;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin: 8px 0;
+}
+
+.inbox-send {
+  margin: 8px 0;
+  font-size: 0.85rem;
+}
+
+.inbox-send summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.inbox-send-text {
+  width: 100%;
+  min-height: 90px;
+  margin-top: 6px;
+  padding: 8px;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  font: 0.85rem/1.6 "Consolas", "Meiryo", monospace;
+  resize: vertical;
 }

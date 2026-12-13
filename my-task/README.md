@@ -25,15 +25,14 @@ node app/server.js
 
 ## 受信箱（添付エリア）
 
-業務PCを開かない日に、私用端末から `<パブリックURL>/drop` でメモ・ファイルを送れます（書き込み専用）。
-送られた内容は、業務PC上の http://localhost:49849 で「📥 受信箱」を開き、Windows Hello 等のデバイス認証を通した後にのみ閲覧できます。
-初回セットアップと仕様は [app/docs/spec.md](app/docs/spec.md#受信箱添付エリア) を参照。
+業務PCを開かない日に、私用デバイス ↔ 業務PC でメモ・ファイルをやり取りできます。
 
-パブリックURLからはタスク等を見せず送信ページだけ公開する場合は、次のように起動します。
+- 業務PCのアプリは引き続き `localhost` のみ（インターネットには公開しない）
+- 受け渡しは Cloudflare Workers の中継サーバー（`relay/`）経由。内容は端末側でエンドツーエンド暗号化され、中継サーバーは読めない
+- やり取りできるのはペアリング済みの私用デバイスと業務PCの2台だけ
+- 業務PCでの受信・閲覧は Windows Hello 等のデバイス認証後のみ
 
-```powershell
-$env:INBOX_PUBLIC_DROP_ONLY = "1"; node app/server.js
-```
+中継サーバーのデプロイと初回セットアップは [app/docs/spec.md](app/docs/spec.md#受信箱添付エリア) を参照。
 
 ## データの管理
 

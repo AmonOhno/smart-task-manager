@@ -1,0 +1,18 @@
+# Daily Notes 中継サーバー（Cloudflare Workers）
+# デプロイ手順は ../app/docs/spec.md の「受信箱（添付エリア）」を参照
+name = "daily-notes-relay"
+main = "src/worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# `npx wrangler kv namespace create RELAY` の出力にある id に置き換える
+[[kv_namespaces]]
+binding = "RELAY"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# ペアリングコードはシークレットとして登録する（ここには書かない）:
+#   npx wrangler secret put PAIRING_CODE

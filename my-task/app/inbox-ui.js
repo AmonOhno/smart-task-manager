@@ -1,4 +1,4 @@
-// 受信箱（添付エリア）UI: 業務PC上で WebAuthn デバイス認証を行ってから閲覧する
+// 受信箱（添付エリア）UI: 業務PC上で WebAuthn デバイス認証を行ってから、中継サーバー経由で私用デバイスと送受信する
 (() => {
   "use strict";
   const openBtn = document.getElementById("inbox-open");
@@ -150,27 +150,89 @@
     if (previewTab) previewTab.click();
   }
 
-  function renderItems(status, items, notice) {
-    const tokenBtn = el("button", { textContent: status.dropConfigured ? "ドロップ用トークンを再発行" : "ドロップ用トークンを発行" });
-    const logoutBtn = el("button", { textContent: "ロック（ログアウト）" });
-    const tokenResult = el("div");
-    const tokenHint = status.dropConfigured ? "" : message("外部端末から送信するには、まずドロップ用トークンを発行してください。");
-
-    tokenBtn.addEventListener("click", async () => {
-      if (status.dropConfigured && !confirm("再発行すると、以前のトークンは使えなくなります。よろしいですか？")) return;
+  function renderPairing(relay) {
+    const urlInput = el("input", { type: "text", placeholder: "https://daily-notes-relay.<アカウント>.workers.dev", value: relay.relayUrl || "" });
+    const codeInput = el("input", { type: "password", autocomplete: "off" });
+    const button = el("button", { className: "primary", textContent: "中継サーバーとペアリング" });
+    const result = el("div");
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      result.replaceChildren();
       try {
-        const { token } = await api("/api/inbox/drop-token", {});
-        status.dropConfigured = true;
-        if (tokenHint) tokenHint.remove();
-        tokenBtn.textContent = "ドロップ用トークンを再発行";
-        const tokenField = el("input", { type: "text", readOnly: true, value: token });
-        tokenField.addEventListener("focus", () => tokenField.select());
-        tokenResult.replaceChildren(
-          message("このトークンは今だけ表示されます。外部端末で「<パブリックURL>/drop」を開き、トークン欄に入力してください（「<パブリックURL>/drop#t=トークン」でブックマークも可）。"),
-          tokenField,
-        );
+        await api("/api/inbox/relay/pair", { relayUrl: urlInput.value, pairingCode: codeInput.value });
+        await refresh();
       } catch (error) {
-        tokenResult.replaceChildren(message(error.message, true));
+        result.replaceChildren(message(error.message, true));
+        button.disabled = false;
+      }
+    });
+    return el("section", { className: "inbox-relay" }, [
+      message("私用デバイスとやり取りするため、中継サーバー（Cloudflare Workers）とペアリングします。業務PC用の鍵を作成し、公開鍵だけを中継サーバーに登録します。"),
+      el("label", { textContent: "中継サーバーURL" }, [urlInput]),
+      el("label", { textContent: "ペアリングコード" }, [codeInput]),
+      el("div", { className: "inbox-actions" }, [button]),
+      result,
+    ]);
+  }
+
+  function renderFingerprints(relay) {
+    return el("div", { className: "inbox-keys" }, [
+      el("div", { textContent: `業務PCの鍵指紋: ${relay.myFingerprint}` }),
+      el("div", { textContent: `私用デバイスの鍵指紋: ${relay.peerFingerprint || "（未取得：受信すると取得します）"}` }),
+      message("初回は、私用デバイスの画面に表示される指紋と一致することを確認してください。"),
+    ]);
+  }
+
+  function renderSendForm() {
+    const text = el("textarea", { className: "inbox-send-text", placeholder: "私用デバイスへ送るメモ" });
+    const files = el("input", { type: "file", multiple: true });
+    const button = el("button", { textContent: "暗号化して私用デバイスへ送信" });
+    const result = el("div");
+    const readAsBase64 = (file) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ""));
+      reader.onerror = () => reject(new Error(`${file.name} を読み込めませんでした。`));
+      reader.readAsDataURL(file);
+    });
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      result.replaceChildren(message("送信中…"));
+      try {
+        const payload = { text: text.value, files: await Promise.all([...files.files].map(async (file) => ({ name: file.name, type: file.type, data: await readAsBase64(file) }))) };
+        await api("/api/inbox/send", payload);
+        text.value = "";
+        files.value = "";
+        result.replaceChildren(message(`送信しました（${new Date().toLocaleString("ja-JP")}）`));
+      } catch (error) {
+        result.replaceChildren(message(error.message, true));
+      } finally {
+        button.disabled = false;
+      }
+    });
+    return el("details", { className: "inbox-send" }, [
+      el("summary", { textContent: "私用デバイスへ送る" }),
+      text,
+      el("div", { className: "inbox-actions" }, [files]),
+      el("div", { className: "inbox-actions" }, [button]),
+      result,
+    ]);
+  }
+
+  function renderItems(relay, items, notice) {
+    const syncBtn = el("button", { className: "primary", textContent: "中継サーバーから受信" });
+    const logoutBtn = el("button", { textContent: "ロック（ログアウト）" });
+    const syncResult = el("div");
+
+    syncBtn.addEventListener("click", async () => {
+      syncBtn.disabled = true;
+      syncResult.replaceChildren(message("受信中…"));
+      try {
+        const { received, failed } = await api("/api/inbox/sync", {});
+        const text = `${received}件受信しました。` + (failed.length ? `\n受信できなかったもの（中継サーバーに残しています）:\n${failed.join("\n")}` : "");
+        await refresh(message(text, failed.length > 0));
+      } catch (error) {
+        syncResult.replaceChildren(message(error.message, true));
+        syncBtn.disabled = false;
       }
     });
 
@@ -202,7 +264,7 @@
           }
         });
         return el("article", { className: "inbox-item" }, [
-          el("div", { className: "inbox-item-date", textContent: new Date(item.createdAt).toLocaleString("ja-JP") }),
+          el("div", { className: "inbox-item-date", textContent: `送信 ${new Date(item.createdAt).toLocaleString("ja-JP")}` }),
           text,
           item.files.length ? files : "",
           el("div", { className: "inbox-actions" }, [appendBtn, deleteBtn]),
@@ -212,15 +274,16 @@
 
     body.replaceChildren(
       notice || "",
-      tokenHint,
-      el("div", { className: "inbox-actions" }, [tokenBtn, logoutBtn]),
-      tokenResult,
+      el("div", { className: "inbox-actions" }, [syncBtn, logoutBtn]),
+      syncResult,
+      renderFingerprints(relay),
+      renderSendForm(),
       el("div", { className: "inbox-list" }, list),
-      message("※ 外部から持ち込まれた内容です。添付ファイルは開く前にウイルススキャン等で確認してください。"),
+      message("※ 私用デバイスから持ち込まれた内容です。添付ファイルは開く前にウイルススキャン等で確認してください。"),
     );
   }
 
-  async function refresh() {
+  async function refresh(notice) {
     body.replaceChildren(message("読み込み中…"));
     let status;
     try {
@@ -240,8 +303,15 @@
     if (!status.registered) return renderRegister(status);
     if (!status.authenticated) return renderLogin(status);
     try {
+      const relay = await api("/api/inbox/relay");
+      if (!relay.paired) {
+        const logoutBtn = el("button", { textContent: "ロック（ログアウト）" });
+        logoutBtn.addEventListener("click", async () => { await api("/api/inbox/logout", {}).catch(() => {}); await refresh(); });
+        body.replaceChildren(renderPairing(relay), el("div", { className: "inbox-actions" }, [logoutBtn]));
+        return;
+      }
       const { items } = await api("/api/inbox/items");
-      renderItems(status, items);
+      renderItems(relay, items, notice);
     } catch (error) {
       if (error.status === 401) return renderLogin({ ...status, authenticated: false });
       body.replaceChildren(message(error.message, true));

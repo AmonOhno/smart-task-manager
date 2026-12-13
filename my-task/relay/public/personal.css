@@ -1,0 +1,23 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", "Meiryo", sans-serif; background: #f5f5f5; color: #333; line-height: 1.6; }
+main { max-width: 680px; margin: 0 auto; padding: 20px 16px 48px; }
+h1 { font-size: 1.25rem; margin: 0 0 4px; }
+h2 { font-size: 1rem; margin: 24px 0 8px; display: flex; align-items: center; justify-content: space-between; }
+.lead, .hint { font-size: 0.8rem; color: #666; margin: 4px 0 12px; }
+label { display: block; font-size: 0.85rem; font-weight: 600; margin: 12px 0 4px; }
+input[type="password"], textarea { width: 100%; padding: 10px; border: 1px solid #d0d7de; border-radius: 6px; font: inherit; background: #fff; }
+textarea { min-height: 180px; resize: vertical; font-family: "Consolas", "Meiryo", monospace; }
+button { padding: 6px 12px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; cursor: pointer; font-size: 0.85rem; }
+button.primary { display: block; width: 100%; margin-top: 14px; padding: 12px; border: none; background: #3498db; color: #fff; font-size: 1rem; }
+button.danger { color: #b42318; }
+button:disabled { opacity: 0.6; cursor: wait; }
+.keys { background: #fff; border: 1px solid #e1e4e8; border-radius: 6px; padding: 10px 12px; font-size: 0.8rem; }
+.keys code { font-family: "Consolas", monospace; font-weight: 600; }
+.item { background: #fff; border: 1px solid #e1e4e8; border-radius: 6px; padding: 10px 12px; margin: 10px 0; }
+.item-date { font-size: 0.75rem; color: #888; }
+.item-text { white-space: pre-wrap; overflow-wrap: anywhere; font: 0.85rem/1.6 "Consolas", "Meiryo", monospace; margin: 6px 0; }
+.item ul { list-style: none; padding: 0; margin: 4px 0; font-size: 0.85rem; }
+.empty { font-size: 0.85rem; color: #888; }
+#status { margin-top: 14px; font-size: 0.9rem; white-space: pre-wrap; }
+#status.ok { color: #1a7f37; }
+#status.error { color: #b42318; }
