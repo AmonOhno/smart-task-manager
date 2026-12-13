@@ -45,18 +45,32 @@
 - 受信しただけでは中継サーバーから消えない。コピー・ダウンロードが済んだら「削除」を押す（タブを閉じても、再度「メモを受信」で同じメモを表示できる）
 - 復号した内容はページのメモリ上にだけ置き、ブラウザのストレージには保存しない
 
-## デプロイ（初回のみ・私用PCなどで実施）
+## デプロイ（私用PCで実施・初回も更新時も同じ）
 
 ```bash
-cd relay
-npx wrangler login
-npx wrangler kv namespace create RELAY      # 出力された id を wrangler.toml の kv_namespaces.id に設定
-npx wrangler secret put PAIRING_CODE        # 長いランダム文字列（例: openssl rand -base64 24）を入力
-npx wrangler deploy                         # https://daily-notes-relay.<アカウント>.workers.dev が発行される
+cd my-task/relay
+node deploy.mjs            # Node.js 18 以上。wrangler は npx が自動で取得する
 ```
 
+`deploy.mjs` は次を自動で行う。
+
+1. テスト（`worker.test.mjs`）を実行し、失敗したら中止
+2. Cloudflare にログインしていなければ `wrangler login`（ブラウザが開く）
+3. KV namespace の id を決める。優先順は次のとおりで、決まった id は `.kv-namespace-id`（git 管理外）に保存し、次回から使う
+   1. 環境変数 `RELAY_KV_ID`
+   2. `.kv-namespace-id`
+   3. `wrangler.toml` に直接書いた id
+   4. Cloudflare 上の既存の `RELAY` namespace
+   5. どれもなければ新規作成
+4. id を差し込んだ `wrangler.deploy.toml`（git 管理外）を生成してデプロイ。追跡対象の `wrangler.toml` は書き換えないので、`git pull` と衝突しない
+5. `PAIRING_CODE` が未登録なら、ランダムなコードを生成して登録し、ターミナルに一度だけ表示する。登録済みなら変更しない
+
+`node deploy.mjs --dry-run` を使うと、テストと Cloudflare に接続しない構成チェックだけを行う。
+
+以前 `wrangler.toml` に KV の id を直接書いた場合も、そのまま動く。`git checkout wrangler.toml` で元に戻したい場合は、先に一度 `node deploy.mjs` を実行して `.kv-namespace-id` を作っておく。
+
 - 独自ドメインに変える場合は、Windows Hello の登録がドメインに紐づくため、業務PCのペアリングをやり直す
-- デバイスを登録し直す場合は KV から削除する: `npx wrangler kv key delete --binding RELAY device:work`（または `device:personal`）。あわせて各端末のサイトデータ（IndexedDB）を削除する
+- デバイスを登録し直す場合は KV から削除する: `npx wrangler kv key delete --binding RELAY --config wrangler.deploy.toml device:work`（または `device:personal`）。あわせて各端末のサイトデータ（IndexedDB）を削除する
 
 ## 初回セットアップ
 
@@ -67,6 +81,8 @@ npx wrangler deploy                         # https://daily-notes-relay.<アカ�
 ## 使い方
 
 - 私用デバイス: 送信ページでメモ・ファイルを入力して「暗号化して送信」
+  - 「🎤 音声入力」で話した内容をメモに書き足せる（Chrome / Edge / Safari。対応していないブラウザではボタンを表示しない）
+  - 音声認識では、音声がブラウザ提供元（Google / Apple など）のサーバーで文字に変換される。この部分は暗号化の対象外なので、機密性の高い内容は手入力にする
 - 業務PC: 受信ページで「メモを受信」→ Windows Hello → 本文をコピー／添付をダウンロード →「削除」
 
 ## 注意
